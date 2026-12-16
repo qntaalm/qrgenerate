@@ -482,7 +482,8 @@ const app = express();
 
 const Discord = require('discord.js');
 const QRCode = require('qrcode');
-const Jimp = require('jimp');
+const sharp = require('sharp');
+const axios = require('axios');
 const jsQR = require('jsqr');
 const { MongoClient } = require('mongodb');
 const { REST } = require('@discordjs/rest');
@@ -771,26 +772,31 @@ function extractURL(content) {
 
 
 
+
 async function readQRCode(imageUrl) {
     try {
-        const image = await Jimp.read(imageUrl);
+        // تحميل الصورة من Discord
+        const response = await axios.get(imageUrl, {
+            responseType: 'arraybuffer',
+            timeout: 20000
+        });
 
-        // تحويل الصورة داخلياً إلى RGBA
-        const normalizedImage = image
-            .clone()
-            .rgba(true);
+        const imageBuffer = Buffer.from(response.data);
 
-        const width = normalizedImage.bitmap.width;
-        const height = normalizedImage.bitmap.height;
+        // تحويل أي صيغة مدعومة إلى RGBA
+        const { data, info } = await sharp(imageBuffer, {
+            animated: false
+        })
+            .rotate()
+            .ensureAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true });
 
-        const pixels = new Uint8ClampedArray(
-            normalizedImage.bitmap.data
-        );
-
+        // قراءة QR Code
         const result = jsQR(
-            pixels,
-            width,
-            height,
+            new Uint8ClampedArray(data),
+            info.width,
+            info.height,
             {
                 inversionAttempts: 'attemptBoth'
             }
@@ -803,6 +809,7 @@ async function readQRCode(imageUrl) {
         return null;
     }
 }
+
 
 
 
