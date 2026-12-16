@@ -770,14 +770,22 @@ function extractURL(content) {
 // =====================================
 
 
+
 async function readQRCode(imageUrl) {
     try {
         const image = await Jimp.read(imageUrl);
 
-        const width = image.bitmap.width;
-        const height = image.bitmap.height;
+        // تحويل الصورة داخلياً إلى RGBA
+        const normalizedImage = image
+            .clone()
+            .rgba(true);
 
-        const pixels = new Uint8ClampedArray(image.bitmap.data);
+        const width = normalizedImage.bitmap.width;
+        const height = normalizedImage.bitmap.height;
+
+        const pixels = new Uint8ClampedArray(
+            normalizedImage.bitmap.data
+        );
 
         const result = jsQR(
             pixels,
@@ -795,6 +803,7 @@ async function readQRCode(imageUrl) {
         return null;
     }
 }
+
 
 
 // =====================================
