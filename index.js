@@ -483,7 +483,7 @@ const app = express();
 const Discord = require('discord.js');
 const QRCode = require('qrcode');
 const Jimp = require('jimp');
-const QrCodeReader = require('qrcode-reader');
+const jsQR = require('jsqr');
 const { MongoClient } = require('mongodb');
 const { REST } = require('@discordjs/rest');
 const { Routes } = require('discord-api-types/v9');
@@ -769,33 +769,33 @@ function extractURL(content) {
 // قراءة محتوى QR Code من الصور
 // =====================================
 
+
 async function readQRCode(imageUrl) {
     try {
         const image = await Jimp.read(imageUrl);
 
-        return await new Promise(resolve => {
-            const qr = new QrCodeReader();
+        const width = image.bitmap.width;
+        const height = image.bitmap.height;
 
-            qr.callback = (error, value) => {
-                if (error || !value || !value.result) {
-                    return resolve(null);
-                }
+        const pixels = new Uint8ClampedArray(image.bitmap.data);
 
-                resolve(value.result);
-            };
-
-            try {
-                qr.decode(image.bitmap);
-            } catch {
-                resolve(null);
+        const result = jsQR(
+            pixels,
+            width,
+            height,
+            {
+                inversionAttempts: 'attemptBoth'
             }
-        });
+        );
+
+        return result ? result.data : null;
 
     } catch (error) {
         console.error('QR Reading Error:', error);
         return null;
     }
 }
+
 
 // =====================================
 // فحص المواقع الإباحية
