@@ -1,4 +1,4 @@
-/*
+/*879
 const express = require('express');
 const app = express();
 
@@ -876,7 +876,7 @@ client.on('messageCreate', async message => {
                     }
 
                     // منع عرض بيانات المصادقة والجلسات
-                    if (/discord(?:app)?\.com\/ra\/|oauth2|access_token|refresh_token|session(?:id)?|cookie/i.test(qrContent)) {
+                   /* if (/discord(?:app)?\.com\/ra\/|oauth2|access_token|refresh_token|session(?:id)?|cookie/i.test(qrContent)) {
 
                         await message.reply({
                             content: '⚠️ تم اكتشاف رمز QR يحتوي على بيانات مصادقة، لذلك لم يتم عرض محتواه.',
@@ -886,7 +886,7 @@ client.on('messageCreate', async message => {
                         });
 
                         return;
-                    }
+                    }*/
 
                     // فحص المواقع المحظورة
                     const qrURL = extractURL(qrContent);
