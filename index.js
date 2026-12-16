@@ -827,28 +827,90 @@ client.on('messageCreate', async message => {
             return;
         }
 
+
         // =================================
         // قراءة صور QR Code المرسلة
         // =================================
 
         if (message.attachments.size > 0) {
 
-            for (const attachment of message.attachments.values()) {
+            const imageAttachments = [...message.attachments.values()]
+                .filter(attachment =>
+                    attachment.contentType?.startsWith('image/') ||
+                    /\.(png|jpe?g|webp|bmp)$/i.test(attachment.name || '')
+                );
 
-                if (!attachment.contentType?.startsWith('image/')) {
-                    continue;
-                }
+            // إذا كانت الرسالة تحتوي على صورة
+            if (imageAttachments.length > 0) {
 
-                const qrContent = await readQRCode(attachment.url);
+                for (const attachment of imageAttachments) {
 
-                // الصورة لا تحتوي على QR Code
-                if (!qrContent) continue;
+                    const qrContent = await readQRCode(attachment.url);
 
-                // منع عرض بيانات تسجيل الدخول والجلسات
-                if (/discord(?:app)?\.com\/ra\/|oauth2|access_token|refresh_token|session(?:id)?|cookie/i.test(qrContent)) {
+                    // إذا لم يتم العثور على QR لا تحذف الصورة
+                    if (!qrContent) {
+                        await message.reply({
+                            content: '❌ لم أتمكن من قراءة QR Code من الصورة.',
+                            allowedMentions: {
+                                repliedUser: false
+                            }
+                        }).catch(() => null);
+
+                        return;
+                    }
+
+                    // منع عرض بيانات المصادقة والجلسات
+                    if (/discord(?:app)?\.com\/ra\/|oauth2|access_token|refresh_token|session(?:id)?|cookie/i.test(qrContent)) {
+
+                        await message.reply({
+                            content: '⚠️ تم اكتشاف رمز QR يحتوي على بيانات مصادقة، لذلك لم يتم عرض محتواه.',
+                            allowedMentions: {
+                                repliedUser: false
+                            }
+                        });
+
+                        return;
+                    }
+
+                    // فحص المواقع المحظورة
+                    const qrURL = extractURL(qrContent);
+
+                    if (qrURL && isBlockedDomain(qrURL.hostname)) {
+
+                        await message.delete().catch(() => null);
+
+                        try {
+                            await message.author.send(
+                                `🚫 تم حذف الرابط الذي أرسلته في سيرفر **${message.guild.name}**.\n\n` +
+                                'هذا البوت لا يسمح بتحويل الروابط من المواقع المحظورة.'
+                            );
+                        } catch {
+                            console.log('تعذر إرسال تنبيه حظر الرابط.');
+                        }
+
+                        return;
+                    }
+
+                    // إرسال محتوى QR Code
+                    const embed = new Discord.MessageEmbed()
+                        .setColor('#2ECC71')
+                        .setTitle('📱 تم استخراج محتوى QR Code')
+                        .setDescription(
+                            qrContent.length > 4000
+                                ? qrContent.slice(0, 4000) + '\n...'
+                                : qrContent
+                        )
+                        .addField(
+                            'المرسل',
+                            message.member?.displayName || message.author.username
+                        )
+                        .setFooter({
+                            text: 'QR Code Reader'
+                        })
+                        .setTimestamp();
 
                     await message.reply({
-                        content: '⚠️ تم اكتشاف رمز QR يحتوي على بيانات مصادقة، لذلك لم يتم عرض محتواه.',
+                        embeds: [embed],
                         allowedMentions: {
                             repliedUser: false
                         }
@@ -857,53 +919,10 @@ client.on('messageCreate', async message => {
                     return;
                 }
 
-                // فحص الرابط الموجود داخل QR Code
-                const qrURL = extractURL(qrContent);
-
-                if (qrURL && isBlockedDomain(qrURL.hostname)) {
-
-                    await message.delete().catch(() => null);
-
-                    try {
-                        await message.author.send(
-                            `🚫 تم حذف الرابط الذي أرسلته في سيرفر **${message.guild.name}**.\n\n` +
-                            'هذا البوت لا يسمح بتحويل الروابط من المواقع المحظورة.'
-                        );
-                    } catch {
-                        console.log('تعذر إرسال تنبيه حظر الرابط.');
-                    }
-
-                    return;
-                }
-
-                // إنشاء Embed بمحتوى QR Code
-                const embed = new Discord.MessageEmbed()
-                    .setColor('#2ECC71')
-                    .setTitle('📱 تم استخراج محتوى QR Code')
-                    .setDescription(
-                        qrContent.length > 4000
-                            ? qrContent.slice(0, 4000) + '\n...'
-                            : qrContent
-                    )
-                    .addField(
-                        'المرسل',
-                        message.member?.displayName || message.author.username
-                    )
-                    .setFooter({
-                        text: 'QR Code Reader'
-                    })
-                    .setTimestamp();
-
-                await message.reply({
-                    embeds: [embed],
-                    allowedMentions: {
-                        repliedUser: false
-                    }
-                });
-
                 return;
             }
         }
+
 
         // =================================
         // تجاهل أوامر البريفكس القديمة
