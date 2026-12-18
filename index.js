@@ -1,6 +1,6 @@
 
 const express=require("express");
-const {Client,GatewayIntentBits,Partials,ChannelType,PermissionFlagsBits,EmbedBuilder,AttachmentBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,SlashCommandBuilder,REST,Routes}=require("discord.js");
+const {Client,GatewayIntentBits,Partials,ChannelType,StringSelectMenuBuilder,PermissionFlagsBits,EmbedBuilder,AttachmentBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,SlashCommandBuilder,REST,Routes}=require("discord.js");
 const QRCode=require("qrcode"), sharp=require("sharp"), axios=require("axios"), jsQR=require("jsqr"), {MongoClient}=require("mongodb"), path=require("path"), fs=require("fs");
 const app=express(); app.get("/",(_req,res)=>res.send("<h1>QR Code Bot is Online!</h1>")); app.listen(process.env.PORT||2000,()=>console.log("Web server is running."));
 const TOKEN=process.env.token, CLIENT_ID=process.env.client_id||"1564977838451458088", GUILD_ID=process.env.guild_id||"", MONGO_URI=process.env.mongodb, DATABASE_NAME="QRBot";
