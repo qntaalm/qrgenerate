@@ -1,4 +1,4 @@
-require("dotenv").config();
+//require("dotenv").config();
 const express=require("express");
 const {Client,GatewayIntentBits,Partials,ChannelType,PermissionFlagsBits,EmbedBuilder,AttachmentBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,ModalBuilder,TextInputBuilder,TextInputStyle,SlashCommandBuilder,REST,Routes}=require("discord.js");
 const QRCode=require("qrcode"), sharp=require("sharp"), axios=require("axios"), jsQR=require("jsqr"), {MongoClient}=require("mongodb"), path=require("path"), fs=require("fs");
